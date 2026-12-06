@@ -16,7 +16,7 @@
   "scripts": {
     "start": "cross-env NODE_ENV=production node index.js",
     "dev": "cross-env NODE_ENV=development node --watch index.js",
-    "test": "cross-env NODE_ENV=test node --test",
+    "test": "cross-env NODE_ENV=test node --test --test-concurrency=1",
     "lint": "eslint .",
     "start:test": "cross-env NODE_ENV=test node --watch index.js",
     "prettier": "npx prettier . --write"
@@ -35,12 +35,14 @@
     "nanoid": "^5.1.7",
     "postgres": "^3.4.8",
     "sharp": "^0.34.5",
-    "socket.io": "^4.8.3"
+    "socket.io": "^4.8.3",
+    "cors": "^2.8.6"
   },
   "devDependencies": {
     "cross-env": "^10.1.0",
     "eslint": "^9.39.1",
     "prettier": "3.8.1",
-    "supertest": "^7.2.2"
+    "supertest": "^7.2.2",
+    "socket.io-client": "^4.8.4"
   }
 }

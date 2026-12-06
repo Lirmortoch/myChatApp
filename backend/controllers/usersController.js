@@ -1,9 +1,10 @@
 import bcrypt from 'bcrypt';
-import sharp from 'sharp';
 
 import {
   getAllUsers,
   getUser as _getUser,
+  getUserAccessInfo,
+  getPasswordHash,
   insertUser,
   updateUserInfo as _updateUserInfo,
   updateUserPassword as _updateUserPassword,
@@ -11,147 +12,120 @@ import {
   deleteUser as _deleteUser,
 } from '../services/usersService.js';
 import { SALT_ROUNDS } from '../utils/config.js';
-import { error } from '../utils/logger.js';
-import { fieldObjectChecking } from '../utils/middleware.js';
+import { ForbiddenError, NotFoundError, ValidationError } from '../utils/errors.js';
+import { buildAvatar, toBool } from '../utils/files.js';
+import { disconnectOtherSessions, disconnectUser, emitToAll } from '../utils/realtime.js';
+import { canManage, isAdmin } from '../utils/roles.js';
+
+const USER_COLUMNS = ['first_name', 'last_name', 'username', 'email', 'phone_number', 'user_about'];
+const PRIVATE_FIELDS = ['email', 'phone_number', 'role', 'deleted', 'restricted'];
+
+const hashPassword = (password) => bcrypt.hash(password, Number.parseInt(SALT_ROUNDS) || 10);
 
 const getUsers = async (request, response) => {
-  try {
-    const users = await getAllUsers();
+  const users = await getAllUsers();
 
-    response.json(users);
-  } catch (err) {
-    error(err);
-    response.status(500).json({ message: 'Internal server error' });
-  }
+  response.json(users);
 };
+// Почту, телефон, роль и флаги видят только сам пользователь и админы
 const getUser = async (request, response) => {
-  try {
-    const user = await _getUser(request.params.public_id);
-    
-    if (!user) {
-      return response.status(404).json({ message: 'User not found' });
-    }
+  const user = await _getUser(request.params.public_id);
 
-    response.json(user);
-  } catch (err) {
-    error(err);
-    response.status(500).json({ message: `Internal szerver error` });
-  }
+  const seesPrivate =
+    request.user.public_id === request.params.public_id || isAdmin(request.user.role);
+
+  if (!user || (user.deleted && !seesPrivate)) throw new NotFoundError('User not found');
+
+  if (!seesPrivate) PRIVATE_FIELDS.forEach((field) => delete user[field]);
+
+  response.json(user);
 };
 
 const signupUser = async (request, response) => {
-  try {
-    const { first_name, username, password, email } = request.body;
+  const { first_name, username, password, email } = request.body;
 
-    if (!first_name || !username || !password || !email) {
-      return response.status(400).json({ message: 'Missing required field' });
-    }
-
-    let avatar = null;
-    if (fieldObjectChecking(request.file)) {
-      const avatarMetadata = await sharp(request.file.path).metadata();
-
-      avatar = {
-        photo: {
-          file_type: request.file.mimetype, 
-          file_url: request.file.path, 
-          file_name: request.file.originalname, 
-          width: avatarMetadata.width, 
-          height: avatarMetadata.height,
-        },
-        is_main: Boolean(request.body.avatar_is_main),
-      }
-    }
-
-    const saltRounds = Number.parseInt(SALT_ROUNDS);
-    const password_hash = await bcrypt.hash(password, saltRounds);
-
-    const insertedUser = await insertUser(request.body, avatar, password_hash);
-
-    response.status(201).json(insertedUser);
-  } catch (err) {
-    error(err);
-    response.status(500).json({ message: `Internal server error` });
+  if (!first_name || !username || !password || !email) {
+    throw new ValidationError('Missing required field');
   }
+
+  const avatar = await buildAvatar(request.file, true);
+  const password_hash = await hashPassword(password);
+
+  const insertedUser = await insertUser(request.body, avatar, password_hash);
+
+  response.status(201).json(insertedUser);
 };
 
 const updateUserInfo = async (request, response) => {
-  try {
-    const fieldsData = request.body;
-    const user_id = request.user.id;
-    const cols = request.cols;
+  const cols = request.cols.filter((field) => USER_COLUMNS.includes(field));
+  const avatar = await buildAvatar(request.file, toBool(request.body.avatar_is_main, true));
 
-    let avatar = null;
-    if (fieldObjectChecking(request.file)) {
-      const avatarMetadata = await sharp(request.file.path).metadata();
+  const updatedUser = await _updateUserInfo(request.body, cols, request.user.id, avatar);
 
-      avatar = {
-        photo: {
-          file_type: request.file.mimetype, 
-          file_url: request.file.path, 
-          file_name: request.file.originalname, 
-          width: avatarMetadata.width, 
-          height: avatarMetadata.height,
-        },
-        is_main: Boolean(request.body.avatar_is_main),
-      }
-    }
+  // По сокету уходит только публичная часть профиля (без почты и телефона)
+  const { first_name, last_name, username, user_about } = updatedUser.updatedUserData ?? {};
+  emitToAll(request, 'user_updated', {
+    public_id: request.user.public_id,
+    first_name,
+    last_name,
+    username,
+    user_about,
+    avatar: updatedUser.updatedUserAvatar?.photo ?? null,
+  });
 
-    const updatedUser = await _updateUserInfo(fieldsData, cols, user_id, avatar);
-
-    const ws = request.app.get('ws');
-    ws.emit('user_updated', {
-      public_id: request.user.public_id,
-      updatedUser
-    });
-
-    response.status(201).json(updatedUser);
-  } catch (err) {
-    error(err);
-    response.status(500).json({ message: `Internal server error` });
-  }
+  response.status(200).json(updatedUser);
 };
+// Нужен текущий пароль (иначе по украденной сессии пароль можно сменить насовсем).
+// После смены все остальные сессии и их сокеты закрываются, текущая остаётся.
 const updateUserPassword = async (request, response) => {
-  try {
-    const { password } = request.body;
+  const { current_password, password } = request.body;
 
-    const saltRounds = Number.parseInt(SALT_ROUNDS);
-    const password_hash = await bcrypt.hash(password, saltRounds);
-
-    await _updateUserPassword(password_hash);
-
-    response.status(200).json({ message: 'Password was updated' });
-  } catch (err) {
-    error(err);
-    response.status(500).json({ message: `Internal server error` });
+  if (!current_password || !password) throw new ValidationError('Missing required field');
+  if (current_password === password) {
+    throw new ValidationError('New password must differ from the current one');
   }
-}
+
+  const passwordHash = await getPasswordHash(request.user.id);
+  if (!(await bcrypt.compare(current_password, passwordHash))) {
+    // 400, а не 401: фронт на 401 обычно разлогинивает пользователя
+    throw new ValidationError('Current password is incorrect');
+  }
+
+  const currentSession = request.cookies.identifier;
+  const revokedSessions = await _updateUserPassword(
+    await hashPassword(password),
+    request.user.id,
+    currentSession,
+  );
+  await disconnectOtherSessions(request, request.user.public_id, currentSession);
+
+  response.status(200).json({ message: 'Password was updated', revoked_sessions: revokedSessions });
+};
 const updateUserPrivileges = async (request, response) => {
-  try {
-    const fieldsData = request.body;
-    const cols = request.cols;
-    const user_id = request.params.public_id;
+  const target = await getUserAccessInfo(request.params.public_id);
 
-    const newAccess = await updateUserAccess(fieldsData, cols, user_id);
+  if (!target) throw new NotFoundError('User not found');
 
-    response.status(201).json(newAccess);
-  } catch (err) {
-    error(err);
-    response.status(500).json({ message: `Internal server error` });
+  if (!canManage(request.user.role, target.role, request.body.role)) {
+    throw new ForbiddenError('Access denied: You cannot manage this user');
   }
+
+  const newAccess = await updateUserAccess(request.body, request.cols, request.params.public_id);
+
+  // У заблокированного не должно остаться живых соединений
+  if (toBool(request.body.restricted, false) || toBool(request.body.deleted, false)) {
+    disconnectUser(request, request.params.public_id);
+  }
+
+  response.status(200).json(newAccess);
 };
 
 const deleteUser = async (request, response) => {
-  try {
-    const user_id = request.user.id;
+  const deletedUser = await _deleteUser(request.user.id);
 
-    const deletedUser = await _deleteUser(user_id);
+  disconnectUser(request, request.user.public_id);
 
-    response.status(200).json({ message: 'User was deleted (temporary)', deletedUser });
-  } catch (err) {
-    error(err);
-    response.status(500).json({ message: `Internal server error` });
-  }
+  response.status(200).json({ message: 'User was deleted (temporary)', deletedUser });
 };
 
 export {

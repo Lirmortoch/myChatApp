@@ -1,59 +1,52 @@
 import bcrypt from 'bcrypt';
 
-import { error } from '../utils/logger.js';
+import { insertSession, deleteSession as _deleteSession } from '../services/authService.js';
 import { getUserByUsername } from '../services/usersService.js';
-import {insertSession, deleteSession as _deleteSession} from '../services/authService.js';
+import { ForbiddenError, UnauthorizedError, ValidationError } from '../utils/errors.js';
 
 const addSession = async (request, response) => {
-  try {
-    const sessionData = request.body.sessionData;
+  const { username, password } = request.body;
 
-    const user = await getUserByUsername(request.body.username);
-  
-    if (!user) {
-      return response.status(401).json({
-        message: 'User not found or username was wrong',
-      });
-    }
+  if (!username || !password) throw new ValidationError('Missing required field');
 
-    const passwordCorrect = await bcrypt.compare(request.body.password, user.password_hash);
+  const user = await getUserByUsername(username);
 
-    if (!passwordCorrect) {
-      return response.status(401).json({
-        message: 'Invalid password',
-      });
-    }
+  // Одно сообщение на «нет такого пользователя» и «неверный пароль»,
+  // иначе по ответу можно перебирать существующие логины
+  const passwordCorrect = user && (await bcrypt.compare(password, user.password_hash));
+  if (!passwordCorrect) throw new UnauthorizedError('Invalid username or password');
 
-    const daysToExpire = 2;
-    const msTimeInDay = 24 * 60 * 60 * 1000;
+  if (user.deleted || user.restricted) throw new ForbiddenError('Account suspended');
 
-    const currentDate = new Date();
-    const expireDate = new Date(currentDate.getTime() + daysToExpire * msTimeInDay);
-    
-    const session = await insertSession(user.id, sessionData, expireDate, currentDate);
+  const daysToExpire = 2;
+  const msTimeInDay = 24 * 60 * 60 * 1000;
 
-    response.cookie('identifier', session.identifier, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'strict',
-      expires: expireDate,
-    });
+  const currentDate = new Date();
+  const expireDate = new Date(currentDate.getTime() + daysToExpire * msTimeInDay);
 
-    response.status(200).json({ message: 'Login successful' });
-  } catch (err) {
-    error(err);
-    response.status(500).json({ message: 'Internal server error' });
-  }
+  // IP и User-Agent берём из самого запроса: то, что прислал бы клиент, можно подделать
+  const sessionData = { ip_address: request.ip ?? '0.0.0.0', user_agent: request.get('user-agent') ?? '' };
+
+  const session = await insertSession(user.id, sessionData, expireDate, currentDate);
+
+  response.cookie('identifier', session.identifier, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'strict',
+    expires: expireDate,
+  });
+
+  // public_id нужен клиенту: почти все эндпоинты принимают его в пути
+  response.status(200).json({
+    message: 'Login successful',
+    user: { public_id: user.public_id, username: user.username },
+  });
 };
 const deleteSession = async (request, response) => {
-  try {
-    await _deleteSession(request.cookies.identifier);
+  await _deleteSession(request.cookies.identifier);
 
-    response.status(200).end();
-  } catch (err) {
-    error(err);
-    response.status(500).json({ message: 'Internal server error' });
-  }
+  response.clearCookie('identifier');
+  response.status(200).json({ message: 'Logged out' });
 };
 
 export {

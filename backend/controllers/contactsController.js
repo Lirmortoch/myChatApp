@@ -7,103 +7,69 @@ import {
   updateContactAvatar as _updateContactAvatar,
   deleteContact as _deleteContact,
 } from '../services/contactsService.js';
-import { error } from '../utils/logger.js';
+import { NotFoundError, ValidationError } from '../utils/errors.js';
+import { buildAvatar, toBool } from '../utils/files.js';
 
 const getAllContacts = async (request, response) => {
-  try {
-    const contacts = await _getAllContacts();
+  const contacts = await _getAllContacts();
 
-    response.json(contacts);
-  } catch (err) {
-    error(err);
-    response.status(500).json({ message: 'Internal server error' });
-  }
+  response.json(contacts);
 };
 const getContact = async (request, response) => {
-  try {
-    const contact = await _getContact(request.params.public_id);
+  const contact = await _getContact(request.params.public_id, request.user.id);
 
-    if (!contact) {
-      return response.status(404).json({ message: 'Contact not found' });
-    }
+  if (!contact) throw new NotFoundError('Contact not found');
 
-    response.json(contact);
-  } catch (err) {
-    error(err);
-    response.status(500).json({ message: 'Internal server error' });
-  }
+  response.json(contact);
 };
 const getUserContacts = async (request, response) => {
-  try {
-    const user_id = request.user.id;
+  const contacts = await _getUsersContacts(request.user.id);
 
-    const contacts = await _getUsersContacts(user_id);
-
-    if (!contacts) {
-      return response.status(404).json({ message: 'Contacts not found' });
-    }
-
-    response.json(contacts);
-  } catch (err) {
-    error(err);
-    response.status(500).json({ message: 'Internal server error' });
-  }
+  response.json(contacts);
 };
 
 const addNewContact = async (request, response) => {
-  try {
-    const { first_name, email, user_public_id } = request.body.fieldsData;
-    const ownerId = request.user.id;
+  const { first_name, email, user_public_id } = request.body;
 
-    if (!first_name || !email || !user_public_id) {
-      return response.status(400).json({ message: 'Missing required field' });
-    }
-
-    const insertedContact = await insertContact(request.body.fieldsData, ownerId);
-
-    response.status(201).json(insertedContact);
-  } catch (err) {
-    error(err);
-    response.status(500).json({ message: 'Internal server error' });
+  if (!first_name || !email || !user_public_id) {
+    throw new ValidationError('Missing required field');
   }
+
+  const avatar = await buildAvatar(request.file, true);
+
+  const insertedContact = await insertContact(request.body, request.user.id, avatar);
+
+  response.status(201).json(insertedContact);
 };
 
 const updateContactInfo = async (request, response) => {
-  try {
-    const { fieldsData } = request.body;
-    const fields = request.fields;
+  const updatedContact = await _updateContactInfo(
+    request.body,
+    request.cols,
+    request.params.public_id,
+    request.user.id,
+  );
 
-    const cols = fields.filter((f) => f !== 'avatar').join(', ');
-    const updatedContact = await _updateContactInfo(fieldsData, cols, request.params.public_id);
+  if (!updatedContact) throw new NotFoundError('Contact not found');
 
-    response.status(201).json(updatedContact);
-  } catch (err) {
-    error(err);
-    response.status(500).json({ message: 'Internal server error' });
-  }
+  response.status(200).json(updatedContact);
 };
 const updateContactAvatar = async (request, response) => {
-  try {
-    const { avatar, contact_public_id } = request.body;
+  const avatar = await buildAvatar(request.file, toBool(request.body.avatar_is_main, true));
 
-    const updatedAvatar = await _updateContactAvatar(avatar, contact_public_id);
+  if (!avatar) throw new ValidationError('Avatar file is required');
 
-    response.status(201).json(updatedAvatar);
-  } catch (err) {
-    error(err);
-    response.status(500).json({ message: 'Internal server error' });
-  }
+  const updatedAvatar = await _updateContactAvatar(avatar, request.params.public_id, request.user.id);
+
+  response.status(200).json(updatedAvatar);
 };
 
 const deleteContact = async (request, response) => {
-  try {
-    const deletedContact = await _deleteContact(request.params.public_id);
+  const deletedContact = await _deleteContact(request.params.public_id, request.user.id);
 
-    response.status(201).json(deletedContact);
-  } catch (err) {
-    error(err);
-    response.status(500).json({ message: 'Internal server error' });
-  }
+  if (!deletedContact) throw new NotFoundError('Contact not found');
+
+  response.status(200).json(deletedContact);
 };
 
 export {
