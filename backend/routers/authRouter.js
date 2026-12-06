@@ -1,22 +1,12 @@
 import express from 'express';
 const AuthRouter = express.Router();
 
-import { checkUserAccess } from '../utils/middleware.js';
 import { addSession, deleteSession } from '../controllers/authController.js';
-import { fieldWhiteList, userList, sessionList } from '../utils/middleware.js';
-
-import { validator } from '../validation/utils/middleware.js';
+import { checkUserAccess, fieldWhiteList, loginList } from '../utils/middleware.js';
 import userSchema from '../validation/schemas/user.schema.js';
-import sessionSchema from '../validation/schemas/session.schema.js';
+import { validator } from '../validation/utils/middleware.js';
 
-AuthRouter.post(
-  '/user/login',
-  fieldWhiteList(userList),
-  fieldWhiteList(sessionList, true),
-  validator(userSchema),
-  validator(sessionSchema),
-  addSession,
-);
+AuthRouter.post('/user/login', fieldWhiteList(loginList), validator(userSchema), addSession);
 AuthRouter.delete('/user/logout', checkUserAccess, deleteSession);
 
 export default AuthRouter;
