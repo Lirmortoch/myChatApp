@@ -1,26 +1,21 @@
-const validator = (schema) => {
+import { ValidationError } from '../../utils/errors.js';
+
+// source — ключ тела запроса, который нужно проверить (например, 'filters'); без него проверяется всё тело
+const validator = (schema, source) => {
   return (request, response, next) => {
-    const isNested = request.body || request.body.sessionData;
-    const dataToValidate = isNested || request.body;
-    
-    const { error, value } = schema.validate(dataToValidate, {
+    const dataToValidate = source ? request.body?.[source] : request.body;
+
+    const { error } = schema.validate(dataToValidate, {
       abortEarly: false,
-      allowUnknown: true, 
+      allowUnknown: true,
     });
 
-
     if (error) {
-      return response.status(400).json({
-        message: 'Validation error',
-        details: error.details.map((d) => d.message),
-      });
+      throw new ValidationError(
+        'Validation error',
+        error.details.map((detail) => detail.message),
+      );
     }
-
-    // if (request.body.sessionData) {
-    //   request.body.sessionData = value;
-    // } else {
-    //   request.body = value;
-    // }
 
     next();
   };

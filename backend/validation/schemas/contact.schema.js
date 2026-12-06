@@ -13,6 +13,8 @@ const contactSchema = Joi.object({
     if (!parsed_phone_number.isValid() || !parsed_phone_number.isPossible() || value.length > 25) {
       return helper.message('Phone number is wrong. Enter again');
     }
+
+    return value;
   }),
 
   last_name: Joi.string().min(3).max(125),

@@ -1,10 +1,10 @@
 import Joi from 'joi';
 
 const messageSchema = Joi.object({
-  message: Joi.string(),
+  message: Joi.string().allow(''),
   additionals: Joi.array().items(
     Joi.object({
-      file_type: Joi.string().max(15),
+      file_type: Joi.string().max(127),
       file_url: Joi.string(),
       file_name: Joi.string().max(50),
     }),
