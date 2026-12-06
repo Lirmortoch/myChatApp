@@ -1,88 +1,74 @@
 import postgreSql from '../db.js';
-import { fieldObjectChecking } from '../utils/middleware.js';
-import { error } from '../utils/logger.js';
+
+const AVATAR_COLUMNS = 'file_type, file_url, file_name, width, height, public_id';
 
 const getAllUsers = async () => {
-  try {
-    const users = await postgreSql`
+  const users = await postgreSql`
     SELECT public_id
     FROM chat.users
   `;
 
-    return users;
-  } catch (err) {
-    error(`Error: ${err}`);
-    return err;
-  }
+  return users;
 };
 const getUser = async (public_id) => {
-  try {
-    const [user] = await postgreSql`
+  const [user] = await postgreSql`
     SELECT
-      u.first_name, 
+      u.public_id,
+      u.first_name,
       u.last_name,
-      u.username, 
-      u.email, 
-      u.phone_number, 
-      u.created_at, 
-      u.deleted, 
-      u.restricted, 
+      u.username,
+      u.user_about,
+      u.email,
+      u.phone_number,
+      u.created_at,
+      u.deleted,
+      u.restricted,
       u.role,
 
-    CASE WHEN ph.id IS NOT NULL THEN
-      json_build_object(
-        'url', ph.file_url,
-        'type', ph.file_type,
-        'width', ph.width,
-        'height', ph.height,
-        'name', ph.file_name,
-        'is_main', upp.is_main,
-        'created_at', upp.created_at,
-        'updated_at', upp.updated_at
-      )
-    ELSE NULL END AS avatar
+      CASE WHEN ph.id IS NOT NULL THEN
+        json_build_object(
+          'url', ph.file_url,
+          'type', ph.file_type,
+          'width', ph.width,
+          'height', ph.height,
+          'name', ph.file_name,
+          'is_main', upp.is_main,
+          'created_at', upp.created_at,
+          'updated_at', upp.updated_at
+        )
+      ELSE NULL END AS avatar
     FROM chat.users u
-    LEFT JOIN chat.user_profile_photos upp ON u.id = upp.user_id
+    LEFT JOIN chat.user_profile_photos upp ON u.id = upp.user_id AND upp.is_main = true
     LEFT JOIN chat.photos ph ON upp.photo_id = ph.public_id
     WHERE u.public_id = ${public_id}::uuid
   `;
 
-    return user;
-  } catch (err) {
-    error(`Error: ${err}`);
-    return err;
-  }
+  return user;
 };
 const getUserByUsername = async (username) => {
-  try {
-    const [user] = await postgreSql`
-    SELECT username, password_hash, id, public_id 
+  const [user] = await postgreSql`
+    SELECT username, password_hash, id, public_id, deleted, restricted
     FROM chat.users u
     WHERE u.username = ${username}
   `;
 
-    return user;
-  } catch (err) {
-    error(`Error: ${err}`);
-    return err;
-  }
+  return user;
+};
+// id и роль того, чьи права собираются менять (для проверки рангов)
+const getUserAccessInfo = async (public_id) => {
+  const [user] = await postgreSql`
+    SELECT id, role FROM chat.users WHERE public_id = ${public_id}::uuid
+  `;
+
+  return user;
 };
 
 const insertUser = async (fieldsData, avatar, password_hash) => {
-  try {
-    const { first_name, last_name, username, email, phone_number, user_about } = fieldsData;
+  const { first_name, last_name, username, email, phone_number, user_about } = fieldsData;
 
-    const insertedUser = await postgreSql.begin(async (sql) => {
-      const [usersData] = await sql`
-      INSERT INTO chat.users (
-        first_name,
-        last_name,
-        username,
-        password_hash,
-        email,
-        phone_number,
-        user_about
-      )
+  const insertedUser = await postgreSql.begin(async (sql) => {
+    const [created] = await sql`
+      INSERT INTO chat.users (first_name, last_name, username, password_hash, email, phone_number, user_about)
       VALUES (
         ${first_name},
         ${last_name || ''},
@@ -92,132 +78,133 @@ const insertUser = async (fieldsData, avatar, password_hash) => {
         ${phone_number || ''},
         ${user_about || ''}
       )
-      RETURNING first_name, last_name, username, email, phone_number, user_about, public_id
+      RETURNING id, first_name, last_name, username, email, phone_number, user_about, public_id
     `;
+    const { id, ...usersData } = created;
 
-      let usersAvatar = null;
-
-      if (fieldObjectChecking(avatar)) {
+    let usersAvatar = null;
+    if (avatar) {
       const [photo] = await sql`
-        INSERT INTO chat.photos ${sql({ ...avatar.photo })}
-        RETURNING file_type, file_url, file_name, width, height, public_id
+        INSERT INTO chat.photos ${sql(avatar.photo)}
+        RETURNING ${sql.unsafe(AVATAR_COLUMNS)}
       `;
-      
-      const [user_id] = await sql`SELECT id FROM chat.users WHERE public_id = ${usersData.public_id}`;
-      [usersAvatar] = await sql`
+
+      await sql`
         INSERT INTO chat.user_profile_photos (is_main, user_id, photo_id)
-        VALUES (
-          ${avatar.is_main},
-          ${user_id.id},
-          ${photo.public_id}
-        )
-        RETURNING is_main
+        VALUES (${avatar.is_main}, ${id}, ${photo.public_id})
       `;
 
-        usersAvatar.photo = structuredClone(photo);
-      }
+      usersAvatar = { is_main: avatar.is_main, photo };
+    }
 
-      return {
-        usersData,
-        usersAvatar,
-      };
-    });
-    
-    return insertedUser;
-  } catch (err) {
-    error(`Error: ${err}`);
-    return err;
-  }
+    return { usersData, usersAvatar };
+  });
+
+  return insertedUser;
 };
 
+// cols может быть пустым — тогда меняется только аватарка
 const updateUserInfo = async (fieldsData, cols, user_id, avatar) => {
-  try {
-    const updatedUserInfo = await postgreSql.begin(async (sql) => {
-      const [updatedUserData] = await sql`
+  const updatedUserInfo = await postgreSql.begin(async (sql) => {
+    let updatedUserData = null;
+    if (cols.length > 0) {
+      [updatedUserData] = await sql`
         UPDATE chat.users
         SET ${sql(fieldsData, cols)}
         WHERE id = ${user_id}
         RETURNING ${sql(cols)}, public_id
-    `;
+      `;
+    }
 
-      let updatedUserAvatar = null;
-      if (avatar) {
-        const [photo] = await sql`
-        INSERT INTO chat.photos ${sql({ ...avatar.photo })}
-        RETURNING file_type, file_url, file_name, width, height, public_id
+    let updatedUserAvatar = null;
+    if (avatar) {
+      const [photo] = await sql`
+        INSERT INTO chat.photos ${sql(avatar.photo)}
+        RETURNING ${sql.unsafe(AVATAR_COLUMNS)}
       `;
 
-        [updatedUserAvatar] = await sql`
-        INSERT INTO chat.user_profile_photos (is_main, user_id, photo_id)
-        VALUES (
-          ${avatar.is_main},
-          ${user_id},
-          ${photo.public_id}
-        )
-        RETURNING is_main
-      `;
-
-        updatedUserAvatar.photo = structuredClone(photo);
+      // main-аватарка у пользователя одна (уникальный индекс) — прежнюю снимаем
+      if (avatar.is_main) {
+        await sql`
+          UPDATE chat.user_profile_photos
+          SET is_main = false, updated_at = now()
+          WHERE user_id = ${user_id} AND is_main = true
+        `;
       }
 
-      return {
-        updatedUserData,
-        updatedUserAvatar,
-      };
-    });
+      await sql`
+        INSERT INTO chat.user_profile_photos (is_main, user_id, photo_id)
+        VALUES (${avatar.is_main}, ${user_id}, ${photo.public_id})
+      `;
 
-    return updatedUserInfo;
-  } catch (err) {
-    error(`Error: ${err}`);
-    return err;
-  }
+      updatedUserAvatar = { is_main: avatar.is_main, photo };
+    }
+
+    return { updatedUserData, updatedUserAvatar };
+  });
+
+  return updatedUserInfo;
 };
-const updateUserPassword = async (password_hash) => {
-  try {
-    await postgreSql`
+const getPasswordHash = async (user_id) => {
+  const [user] = await postgreSql`SELECT password_hash FROM chat.users WHERE id = ${user_id}`;
+
+  return user?.password_hash;
+};
+// Меняет пароль и закрывает все сессии, кроме текущей; возвращает, сколько сессий закрыто
+const updateUserPassword = async (password_hash, user_id, keepIdentifier) => {
+  const revoked = await postgreSql.begin(async (sql) => {
+    await sql`
       UPDATE chat.users
       SET password_hash = ${password_hash}
-    `;
-  } catch (err) {
-    error(`Error: ${err}`);
-    return err;
-  }
-}
-const updateUserAccess = async (fieldsData, cols, id) => {
-  try {
-    const [newAccess] = await postgreSql`
-      UPDATE chat.users u
-      SET ${postgreSql(fieldsData, cols)}
-      WHERE u.public_id = ${id}
-      RETURNING ${postgreSql(cols)}
+      WHERE id = ${user_id}
     `;
 
-    return newAccess;
-  } catch (err) {
-    error(`Error: ${err}`);
-    return err;
-  }
+    const closed = await sql`
+      DELETE FROM chat.sessions
+      WHERE user_id = ${user_id} AND identifier != ${keepIdentifier}
+      RETURNING id
+    `;
+
+    return closed.length;
+  });
+
+  return revoked;
 };
-
-const deleteUser = async (user_id) => {
-  try {
-    const [deletedUser] = await postgreSql`
-    DELETE FROM chat.users 
-    WHERE id = ${user_id}
-    RETURNING first_name, username, email, phone_number, created_at, deleted, delete_reason, restricted, restrict_reason, role, public_id, last_name, user_about
+const updateUserAccess = async (fieldsData, cols, public_id) => {
+  const [newAccess] = await postgreSql`
+    UPDATE chat.users u
+    SET ${postgreSql(fieldsData, cols)}
+    WHERE u.public_id = ${public_id}
+    RETURNING ${postgreSql(cols)}, u.public_id
   `;
 
-    return deletedUser;
-  } catch (err) {
-    error(`Error: ${err}`);
-    return err;
-  }
+  return newAccess;
+};
+
+// «Удаление» мягкое: строка остаётся (на неё ссылаются чаты и контакты), доступ закрывается
+const deleteUser = async (user_id) => {
+  const deletedUser = await postgreSql.begin(async (sql) => {
+    const [user] = await sql`
+      UPDATE chat.users
+      SET deleted = true, delete_reason = 'Deleted by the user'
+      WHERE id = ${user_id}
+      RETURNING first_name, username, email, phone_number, created_at, deleted, delete_reason, restricted, restrict_reason, role, public_id, last_name, user_about
+    `;
+
+    await sql`DELETE FROM chat.sessions WHERE user_id = ${user_id}`;
+
+    return user;
+  });
+
+  return deletedUser;
 };
 
 export {
   getAllUsers,
   getUser,
   getUserByUsername,
+  getUserAccessInfo,
+  getPasswordHash,
 
   insertUser,
 
