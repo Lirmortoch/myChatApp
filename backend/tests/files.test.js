@@ -23,7 +23,7 @@ describe('uploaded files', () => {
   const uploads = trackUploads();
   const as = (session) => cookie(session);
 
-  
+ 
   const signupWithAvatar = (username, avatar, options = 'avatar.png') =>
     api
       .post('/api/marazam/users/signup')
@@ -90,7 +90,7 @@ describe('uploaded files', () => {
       const notImage = await signupWithAvatar('files_text', Buffer.from('hello'), { filename: 'a.txt', contentType: 'text/plain' }).expect(400);
       assert.strictEqual(notImage.body.message, 'Only JPEG, PNG, WebP and GIF images are allowed');
 
-      const svg = await signupWithAvatar('files_svg', Buffer.from('<svg xmlns="http:
+      const svg = await signupWithAvatar('files_svg', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'), { filename: 'a.svg', contentType: 'image/svg+xml' }).expect(400);
       assert.strictEqual(svg.body.message, 'Only JPEG, PNG, WebP and GIF images are allowed');
 
       assert.strictEqual(uploads.added().length, filesBefore);

@@ -376,7 +376,7 @@ describe('messages', () => {
         const response = await api
           .post(url(`/chat/${chatId}`))
           .set(...as(ivanSession))
-          .send({ message: 'x', [field]: [{ file_url: 'http:
+          .send({ message: 'x', [field]: [{ file_url: 'http://evil.example/x.png' }] })
           .expect(400);
 
         assert.strictEqual(response.body.message, `Invalid field: ${field}`);

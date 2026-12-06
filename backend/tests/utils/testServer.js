@@ -19,7 +19,7 @@ export const startTestServer = async () => {
   return {
     io,
     port,
-    api: supertest(`http:
+    api: supertest(`http://127.0.0.1:${port}`),
     close: () => new Promise((resolve) => io.close(resolve)),
   };
 };

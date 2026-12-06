@@ -47,10 +47,10 @@ export const emitAck = (socket, event, ...args) => socket.timeout(2000).emitWith
 export const createSocketTools = (getServer) => {
   const clients = [];
 
-  
+
   const connect = (identifier) =>
     new Promise((resolve, reject) => {
-      const socket = ioClient(`http:
+      const socket = ioClient(`http://127.0.0.1:${getServer().port}`, {
         transports: ['websocket'],
         forceNew: true,
         reconnection: false,
@@ -59,7 +59,7 @@ export const createSocketTools = (getServer) => {
 
       clients.push(socket);
 
-      
+
       const timer = setTimeout(
         () => reject(new Error(`no connect / connect_error within ${TIMEOUT}ms`)),
         TIMEOUT,
@@ -83,7 +83,6 @@ export const createSocketTools = (getServer) => {
     return socket;
   };
 
-  
   
   const disconnectAll = async () => {
     clients.splice(0).forEach((socket) => socket.disconnect());

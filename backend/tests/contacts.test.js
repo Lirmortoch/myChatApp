@@ -117,7 +117,7 @@ describe('contacts', () => {
     });
 
     test('optional fields may be omitted; the avatar falls back to the user’s own', async () => {
-      
+    
       const stranger = await createUserWithSession('contact_stranger');
 
       const response = await addContact(stranger.session, {
