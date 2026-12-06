@@ -16,7 +16,7 @@ describe('contacts', () => {
   let anna;
   let ivanSession;
   let annaSession;
-  let seededContacts; // ivan → anna, anna → ivan
+  let seededContacts; 
 
   const uploads = trackUploads();
   const as = (session) => cookie(session);
@@ -117,7 +117,7 @@ describe('contacts', () => {
     });
 
     test('optional fields may be omitted; the avatar falls back to the user’s own', async () => {
-      // у ivan есть аватарка из seed
+      
       const stranger = await createUserWithSession('contact_stranger');
 
       const response = await addContact(stranger.session, {

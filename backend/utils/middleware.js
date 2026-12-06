@@ -6,8 +6,8 @@ import {
 } from '../services/middlewareService.js';
 import { ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from './errors.js';
 
-// В Express 5 отклонённый промис из async-миддлвара сам попадает в errorHandler,
-// поэтому try/catch здесь не нужен: просто бросаем ошибку.
+
+
 
 const checkUserAccess = async (request, response, next) => {
   const identifier = request.cookies?.identifier;
@@ -24,7 +24,7 @@ const checkUserAccess = async (request, response, next) => {
   next();
 };
 
-// Без ролей — достаточно быть активным пользователем (как в checkChatAccess)
+
 const checkUserPrivileges = (...allowedRoles) => {
   return async (request, response, next) => {
     const access = await getUserRole(request.user.id);
@@ -57,9 +57,9 @@ const checkChatAccess = (...allowedChatRoles) => {
   };
 };
 
-// Автор сообщения, который всё ещё состоит в его чате.
-// Заодно кладёт на request данные чата: из них контроллеры берут комнату для socket.io.
-// Любой участник чата (то же, что checkChatAccess() без ролей)
+
+
+
 const checkChatRestrictions = checkChatAccess();
 
 const checkMessageAccess = async (request, response, next) => {
@@ -79,7 +79,7 @@ const checkMessageAccess = async (request, response, next) => {
   next();
 };
 
-// Только сам пользователь (в пути — его public_id)
+
 const checkSelf = (request, response, next) => {
   if (request.params.public_id !== request.user.public_id) throw new ForbiddenError('Access denied');
 
@@ -105,7 +105,7 @@ const userList = [
 ];
 const membershipChatList = ['chat_id', 'user_id'];
 
-// Белые списки полей по эндпоинтам (userList оставлен для совместимости)
+
 const loginList = ['username', 'password'];
 const signupList = [
   'first_name',
@@ -134,7 +134,7 @@ const contactUpdateList = ['first_name', 'last_name', 'email', 'phone_number'];
 const contactAvatarList = ['avatar_is_main'];
 const messageList = ['message'];
 
-// Файл, загруженный через multer, тоже считается содержимым запроса (обновление только аватарки)
+
 const hasUploads = (request) => Boolean(request.file) || (request.files?.length ?? 0) > 0;
 
 const fieldWhiteList = (list, isSessionData = false) => {

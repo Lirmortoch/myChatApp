@@ -12,8 +12,8 @@ const url = (path = '') => `/api/marazam/users${path}`;
 describe('users', () => {
   let server;
   let api;
-  let ivan; // owner (из seed)
-  let anna; // user (из seed)
+  let ivan; 
+  let anna; 
   let ivanSession;
   let annaSession;
   let seeded;
@@ -333,7 +333,7 @@ describe('users', () => {
       }).expect(200);
       assert.strictEqual(response.body.message, 'Password was updated');
 
-      // чужие хеши не тронуты (раньше UPDATE был без WHERE и менял пароль всем)
+      
       const hashesAfter = await postgreSql`SELECT id, password_hash FROM chat.users WHERE id != ${user.id} ORDER BY id`;
       assert.deepStrictEqual(hashesAfter.map((row) => ({ ...row })), hashesBefore.map((row) => ({ ...row })));
 
@@ -345,7 +345,7 @@ describe('users', () => {
       const user = await createUserWithSession('pw_sessions', { password: PASSWORD });
       const secondSession = await createSession(user.id);
       const thirdSession = await createSession(user.id);
-      // сокеты без setup_user: личная комната нужна уже при подключении
+      
       const currentSocket = await sockets.connect(user.session);
       const secondSocket = await sockets.connect(secondSession);
 
@@ -390,7 +390,7 @@ describe('users', () => {
       assert.strictEqual(mismatch.body.message, 'Validation error');
       assert.strictEqual((await change(user, {}).expect(400)).body.message, 'No valid fields to update or insert');
 
-      await login(user.username, PASSWORD).expect(200); // ничего не изменилось
+      await login(user.username, PASSWORD).expect(200); 
     });
 
     test('someone else’s id gets 403', async () => {
@@ -437,11 +437,11 @@ describe('users', () => {
       const peer = await createUserWithSession('access_peer', { role: 'med-admin' });
       const regular = await createUserWithSession('access_regular');
 
-      // обычного пользователя можно ограничить и повысить до low-admin
+      
       await put(regular, admin.session, { restricted: true }).expect(200);
       await put(regular, admin.session, { restricted: false, role: 'low-admin' }).expect(200);
 
-      // но не равного, не владельца, не себя, и нельзя выдать роль не ниже своей
+      
       for (const [target, body] of [
         [peer, { restricted: true }],
         [{ public_id: ivan.public_id }, { restricted: true }],
@@ -471,7 +471,7 @@ describe('users', () => {
       const user = await createUserWithSession('delete_me');
       const bystander = await createUserWithSession('delete_bystander');
 
-      // у пользователя есть участие в чате и свой контакт — жёсткое удаление упало бы на внешних ключах
+      
       await postgreSql`INSERT INTO chat.chats_members (chat_id, user_id) VALUES (${seeded.chats[1].id}, ${user.id})`;
       await postgreSql`
         INSERT INTO chat.contacts (owner_id, user_id, first_name, email)

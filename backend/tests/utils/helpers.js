@@ -7,7 +7,7 @@ import postgreSql from '../../db.js';
 
 export const PASSWORD = 'CorrectHorse123!';
 
-// password — если нужен вход через /auth/user/login (в seed у пользователей фиктивные хеши)
+
 export const createUser = async (
   username,
   { restricted = false, deleted = false, role = 'user', password } = {},
@@ -26,7 +26,7 @@ export const createUser = async (
   return user;
 };
 
-// interval — любая строка Postgres: '2 days', '-1 hour'
+
 export const createSession = async (user_id, interval = '2 days') => {
   const [{ identifier }] = await postgreSql`
     INSERT INTO chat.sessions (user_id, created_at, expired_at, last_seen_at, ip_address, user_agent)
@@ -43,13 +43,13 @@ export const createUserWithSession = async (username, options) => {
   return { ...user, session: await createSession(user.id) };
 };
 
-// .set(...cookie(identifier))
+
 export const cookie = (identifier) => ['Cookie', `identifier=${identifier}`];
 
 export const png = (width = 600, height = 600, color = '#336699') =>
   sharp({ create: { width, height, channels: 3, background: color } }).png().toBuffer();
 
-// Запоминает, какие файлы уже лежат в uploads/, чтобы искать «лишние» и убирать за тестами
+
 export const trackUploads = () => {
   const dirs = ['uploads/avatars', 'uploads/additionals'].map((dir) => path.resolve(dir));
   const list = () =>

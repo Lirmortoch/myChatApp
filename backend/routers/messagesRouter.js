@@ -24,7 +24,7 @@ MessagesRouter.get('/', checkUserPrivileges('owner'), getAllMessages);
 MessagesRouter.get('/chat/:chat_public_id', checkChatAccess(), getChatMsgs);
 MessagesRouter.get('/:public_id', getMessage);
 
-// Доступ проверяется до multer, чтобы файлы чужих и анонимных запросов не попадали на диск
+
 MessagesRouter.post(
   '/chat/:chat_public_id',
   checkChatAccess(),

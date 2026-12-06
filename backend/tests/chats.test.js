@@ -16,17 +16,17 @@ const UNKNOWN_UUID = '018f0000-0000-7000-8000-000000000000';
 describe('chats', () => {
   let server;
   let api;
-  let ivan; // owner (из seed)
-  let anna; // user (из seed)
+  let ivan; 
+  let anna; 
   let ivanSession;
   let annaSession;
-  let privateChat; // личная переписка ivan–anna (из seed)
-  let groupChat; // public-group: ivan owner, anna user (из seed)
+  let privateChat; 
+  let groupChat; 
 
   const uploads = trackUploads();
   const sockets = createSocketTools(() => server);
 
-  // ---------- хелперы ----------
+  
   const as = (session) => cookie(session);
   const createChat = async (session, fields, expected = 201) => {
     const response = await api.post(url()).set(...as(session)).send(fields).expect(expected);
@@ -82,7 +82,7 @@ describe('chats', () => {
     uploads.cleanup();
   });
 
-  // ---------- чтение ----------
+  
   describe('GET /chats', () => {
     test('owner gets public ids only', async () => {
       const response = await api.get(url()).set(...as(ivanSession)).expect(200);
@@ -173,7 +173,7 @@ describe('chats', () => {
     });
   });
 
-  // ---------- создание ----------
+  
   describe('POST /chats', () => {
     test('a private chat: 201, roles owner/user, repeated creation returns the same chat', async () => {
       const peer = await createUserWithSession('chat_peer');
@@ -265,7 +265,7 @@ describe('chats', () => {
       assert.strictEqual((await ivanGot).chat_public_id, chat.chat_public_id);
       const forPeer = await peerGot;
       assert.strictEqual(forPeer.chat_public_id, chat.chat_public_id);
-      assert.strictEqual(forPeer.display_name, 'Иван Иванов'); // у каждого своё имя собеседника
+      assert.strictEqual(forPeer.display_name, 'Иван Иванов'); 
 
       const ivanMessage = waitFor(ivanSocket, 'message_received');
       const peerMessage = waitFor(peerSocket, 'message_received');
@@ -276,7 +276,7 @@ describe('chats', () => {
     });
   });
 
-  // ---------- изменение ----------
+  
   describe('PUT /chats/:public_id', () => {
     let chat;
     let member;
@@ -349,7 +349,7 @@ describe('chats', () => {
         (await chatsOf(user)).find((item) => item.chat_public_id === chat.chat_public_id).unread_count;
       assert.strictEqual(await unread(ivan), 2);
 
-      // ivan — owner чата, peer — user: раньше роут пускал только роль user
+      
       const first = await api.put(url(`/chat/read/${chat.chat_public_id}`)).set(...as(ivanSession)).expect(200);
       assert.ok(!Number.isNaN(Date.parse(first.body.last_read_at)));
       assert.strictEqual(await unread(ivan), 0);
@@ -370,7 +370,7 @@ describe('chats', () => {
     });
   });
 
-  // ---------- участники ----------
+  
   describe('membership of public chats', () => {
     let chat;
     let first;
@@ -407,7 +407,7 @@ describe('chats', () => {
       await postMessage(ivanSession, chat.chat_public_id, 'welcome').expect(201);
       assert.strictEqual((await message).message, 'welcome');
 
-      // и сам участник (роль user) может добавлять в публичный чат
+      
       await add(first.session, second).expect(201);
     });
 
@@ -518,10 +518,10 @@ describe('chats', () => {
       const peerAdmin = await createUserWithSession('closed_peer_admin');
       await addMemberDb(chat.chat_public_id, peerAdmin, 'med-admin');
 
-      // plain теперь med-admin: может добавить участника…
+      
       await add(plain.session, other).expect(201);
 
-      // …но не убрать владельца, равного по рангу или самого себя
+      
       for (const target of [{ public_id: ivan.public_id }, peerAdmin, plain]) {
         const response = await remove(plain.session, target).expect(403);
         assert.strictEqual(response.body.message, 'Access denied: You cannot manage this member');
@@ -608,7 +608,7 @@ describe('chats', () => {
     });
   });
 
-  // ---------- удаление ----------
+  
   describe('DELETE /chats/:public_id', () => {
     test('the owner deletes the chat with its members, messages and attachments; the room is told', async () => {
       const member = await createUserWithSession('del_member');

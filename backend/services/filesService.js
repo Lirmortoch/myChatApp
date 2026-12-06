@@ -1,6 +1,6 @@
 import postgreSql from '../db.js';
 
-// Вложение видно только участнику чата, в котором лежит сообщение, и только если он его не скрыл
+
 const getAttachmentForUser = async (file_url, user_id) => {
   const [attachment] = await postgreSql`
     SELECT a.file_name

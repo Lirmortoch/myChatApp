@@ -123,7 +123,7 @@ describe('errorHandler (express)', () => {
   });
 });
 
-// Настоящие ошибки postgres.js: проверяем, что маппинг опирается на реальные поля
+
 describe('errorHandler (real postgres errors)', () => {
   let users;
 

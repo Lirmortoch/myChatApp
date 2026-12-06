@@ -3,7 +3,7 @@ import postgreSql from '../db.js';
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const getSessionData = async (identifier) => {
-  // Битый идентификатор из cookie — это «нет сессии», а не ошибка БД (22P02)
+  
   if (typeof identifier !== 'string' || !UUID_REGEX.test(identifier)) return undefined;
 
   const [user] = await postgreSql`
@@ -55,7 +55,7 @@ const getChatUserRole = async (chat_public_id, user_id) => {
   return access;
 };
 
-// Комнаты сокетов называются public_id чата, поэтому проверяем доступ по нему
+
 const getUserChatAccess = async (user_id, chat_public_id) => {
   const [membership] = await postgreSql`
     SELECT 1 FROM chat.chats_members cm
@@ -69,7 +69,7 @@ const getUserChatAccess = async (user_id, chat_public_id) => {
   return Boolean(membership);
 };
 
-// Сообщение + чат, в котором оно лежит, + состоит ли пользователь в этом чате
+
 const getMessageOwner = async (message_public_id, user_id) => {
   const [message] = await postgreSql`
     SELECT
@@ -89,7 +89,7 @@ const getMessageOwner = async (message_public_id, user_id) => {
   return message;
 };
 
-// Для setup_user: в какие комнаты (public_id чатов) входит пользователь
+
 const getUserChats = async (user_id) => {
   const userChats = await postgreSql`
     SELECT c.public_id AS chat_public_id

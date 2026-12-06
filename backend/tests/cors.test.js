@@ -8,7 +8,7 @@ import seed from './utils/seed.js';
 import { startTestServer } from './utils/testServer.js';
 
 const ALLOWED = allowedOrigins[0];
-const FOREIGN = 'http://evil.example';
+const FOREIGN = 'http:
 
 describe('CORS', () => {
   let server;

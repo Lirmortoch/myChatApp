@@ -23,8 +23,8 @@ const getMessage = async (request, response) => {
 
   response.json(message);
 };
-// GET /messages/chat/:id?limit=50&before=<message_id>
-// { messages: [старые → новые], has_more, next_cursor }; next_cursor передают в before за следующей страницей
+
+
 const getChatMsgs = async (request, response) => {
   const { error, value } = historyQuerySchema.validate(request.query, { abortEarly: false });
 
@@ -44,7 +44,7 @@ const getChatMsgs = async (request, response) => {
   });
 };
 
-// Файлы приходят только через multer (поле files): ссылки на чужие файлы в теле не принимаются
+
 const addNewMessage = async (request, response) => {
   const message = request.body.message ?? '';
   const attachments = buildAttachments(request.files);

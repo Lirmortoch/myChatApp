@@ -3,7 +3,7 @@ import cookie from 'cookie';
 import { getSessionData } from '../../services/middlewareService.js';
 import { error } from '../../utils/logger.js';
 
-// Клиент увидит это в событии connect_error: err.message и err.data.type
+
 const socketError = (message, type) => {
   const err = new Error(message);
   err.data = { type };
@@ -11,8 +11,8 @@ const socketError = (message, type) => {
 };
 const authError = (reason) => socketError(`Authentication error: ${reason}`, 'auth-error');
 
-// В middleware socket.io ошибку нужно передать в next(err), а не return/throw —
-// иначе клиент так и не получит ни connect, ни connect_error.
+
+
 const checkSocketUserAccess = async (socket, next) => {
   try {
     const headerCookie = socket.handshake.headers.cookie;
@@ -28,7 +28,7 @@ const checkSocketUserAccess = async (socket, next) => {
     if (user.restricted || user.deleted) return next(authError('Account suspended'));
 
     socket.user = user;
-    socket.data.identifier = identifier; // по нему при смене пароля отличаем текущую сессию от остальных
+    socket.data.identifier = identifier; 
     next();
   } catch (err) {
     error('Socket Auth Error:', err);

@@ -28,7 +28,7 @@ UsersRouter.get('/', checkUserAccess, checkUserPrivileges('owner'), getUsers);
 UsersRouter.get('/:public_id', checkUserAccess, getUser);
 UsersRouter.post('/signup', uploadAvatar, fieldWhiteList(signupList), validator(userSchema), signupUser);
 
-// Сначала доступ, потом multer: иначе анонимный запрос успевает записать файл на диск
+
 UsersRouter.put(
   '/:public_id',
   checkUserAccess,

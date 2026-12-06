@@ -10,10 +10,10 @@ import { startTestServer } from './utils/testServer.js';
 
 describe('websocket', () => {
   let server;
-  let ivan; // owner, участник обоих чатов
-  let anna; // user, участник обоих чатов
-  let outsider; // не состоит ни в одном чате
-  let sessions; // identifier по имени
+  let ivan; 
+  let anna; 
+  let outsider; 
+  let sessions; 
   let privateChat;
   let groupChat;
 
@@ -92,7 +92,7 @@ describe('websocket', () => {
 
       assert.deepStrictEqual(await emitAck(socket, 'setup_user'), { ok: true, chats: 2 });
 
-      // Так же, как это делают контроллеры: комната чата и личная комната — по public_id
+      
       const chatEvent = waitFor(socket, 'message_received');
       const personalEvent = waitFor(socket, 'added_to_chat');
       server.io.to(privateChat.public_id).emit('message_received', { text: 'hi' });
@@ -280,7 +280,7 @@ describe('websocket', () => {
       intruder.emit('message_read', { chat_id: privateChat.public_id, message_id: 'x' });
       await quiet;
 
-      // контроль: канал рабочий — легитимное событие доходит
+      
       const sender = await login(sessions.ivan);
       const delivered = waitFor(member, 'typing');
       sender.emit('chat_typing', privateChat.public_id);
@@ -297,7 +297,7 @@ describe('websocket', () => {
       bad.emit('chat_typing');
       bad.emit('chat_typing', { nested: true });
 
-      // после мусора сокет жив и работает
+      
       const typing = waitFor(member, 'typing');
       bad.emit('chat_typing', privateChat.public_id);
 

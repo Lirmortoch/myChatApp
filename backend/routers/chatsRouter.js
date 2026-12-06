@@ -58,14 +58,14 @@ ChatsRouter.put(
   validator(chatSchema),
   updateChatAccess,
 );
-// Тело не нужно: время прочтения ставит сервер
+
 ChatsRouter.put('/chat/read/:public_id', checkChatAccess(), updatedReadMessages);
 
-// Публичные чаты: добавить может любой участник, выйти — сам участник
+
 ChatsRouter.post('/membership/chat/:public_id/:user_public_id', checkChatRestrictions, addNewUserToChat);
 ChatsRouter.delete('/membership/chat/:public_id', checkChatRestrictions, leaveChat);
 
-// Закрытые группы и каналы: состав меняют только админы
+
 ChatsRouter.post(
   '/membership/chat/private/:public_id/:user_public_id',
   checkChatAccess('owner', 'high-admin', 'med-admin'),

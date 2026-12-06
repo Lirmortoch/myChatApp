@@ -27,7 +27,7 @@ const getUsers = async (request, response) => {
 
   response.json(users);
 };
-// Почту, телефон, роль и флаги видят только сам пользователь и админы
+
 const getUser = async (request, response) => {
   const user = await _getUser(request.params.public_id);
 
@@ -62,7 +62,7 @@ const updateUserInfo = async (request, response) => {
 
   const updatedUser = await _updateUserInfo(request.body, cols, request.user.id, avatar);
 
-  // По сокету уходит только публичная часть профиля (без почты и телефона)
+  
   const { first_name, last_name, username, user_about } = updatedUser.updatedUserData ?? {};
   emitToAll(request, 'user_updated', {
     public_id: request.user.public_id,
@@ -75,8 +75,8 @@ const updateUserInfo = async (request, response) => {
 
   response.status(200).json(updatedUser);
 };
-// Нужен текущий пароль (иначе по украденной сессии пароль можно сменить насовсем).
-// После смены все остальные сессии и их сокеты закрываются, текущая остаётся.
+
+
 const updateUserPassword = async (request, response) => {
   const { current_password, password } = request.body;
 
@@ -87,7 +87,7 @@ const updateUserPassword = async (request, response) => {
 
   const passwordHash = await getPasswordHash(request.user.id);
   if (!(await bcrypt.compare(current_password, passwordHash))) {
-    // 400, а не 401: фронт на 401 обычно разлогинивает пользователя
+    
     throw new ValidationError('Current password is incorrect');
   }
 
@@ -112,7 +112,7 @@ const updateUserPrivileges = async (request, response) => {
 
   const newAccess = await updateUserAccess(request.body, request.cols, request.params.public_id);
 
-  // У заблокированного не должно остаться живых соединений
+  
   if (toBool(request.body.restricted, false) || toBool(request.body.deleted, false)) {
     disconnectUser(request, request.params.public_id);
   }

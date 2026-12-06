@@ -19,7 +19,7 @@ import {
 import { createSession, createUser } from './utils/helpers.js';
 import seed from './utils/seed.js';
 
-// Мини-приложение: настоящие миддлвары + настоящая БД, без твоих роутеров
+
 const buildApp = () => {
   const app = express();
   app.use(cookieParser());
@@ -58,8 +58,8 @@ describe('auth and permission middleware', () => {
   const api = supertest(buildApp());
   const as = (identifier) => ['Cookie', `identifier=${identifier}`];
 
-  let ivan; // owner, участник обоих чатов
-  let anna; // user, в групповом чате с ролью user
+  let ivan; 
+  let anna; 
   let privateChat;
   let groupChat;
   let messages;

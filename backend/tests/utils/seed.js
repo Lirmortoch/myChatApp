@@ -54,7 +54,7 @@ async function seed() {
     const chatUrl2 = nanoid(65);
 
     const chatsData = [
-      { name: 'Private chat', type: 'private-chat', description: '', photo_id: null, url: chatUrl1 }, // without photo
+      { name: 'Private chat', type: 'private-chat', description: '', photo_id: null, url: chatUrl1 }, 
       { name: 'Work group', type: 'public-group', description: 'Обсуждение проекта', photo_id: photos[2].id, url: chatUrl2 }
     ];
     const chats = await postgreSql`

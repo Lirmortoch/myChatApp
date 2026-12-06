@@ -1,4 +1,4 @@
-// Ошибки приложения. message уходит клиенту как есть — не клади в него детали БД.
+
 export class AppError extends Error {
   constructor(message, statusCode = 500, { details, cause } = {}) {
     super(message, cause ? { cause } : undefined);

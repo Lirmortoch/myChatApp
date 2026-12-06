@@ -5,10 +5,10 @@ import app from '../../app.js';
 import initializeSocket from '../../socket/index.js';
 import { createSocketServer } from '../../socket/server.js';
 
-// То же, что делает index.js: Express + socket.io на одном сервере, io лежит в app.get('ws')
+
 export const startTestServer = async () => {
   const httpServer = createServer(app);
-  const io = createSocketServer(httpServer); // с теми же настройками CORS, что и в index.js
+  const io = createSocketServer(httpServer); 
 
   initializeSocket(io);
   app.set('ws', io);
@@ -19,7 +19,7 @@ export const startTestServer = async () => {
   return {
     io,
     port,
-    api: supertest(`http://127.0.0.1:${port}`),
+    api: supertest(`http:
     close: () => new Promise((resolve) => io.close(resolve)),
   };
 };

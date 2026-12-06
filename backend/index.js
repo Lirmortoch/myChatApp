@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 
-import app from './app.js'; // the actual Express application
+import app from './app.js'; 
 import initializeSocket from './socket/index.js';
 import { createSocketServer } from './socket/server.js';
 import { SERVER_PORT } from './utils/config.js';

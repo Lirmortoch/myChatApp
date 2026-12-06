@@ -27,7 +27,7 @@ describe('rate limits', () => {
 
   before(async () => {
     await seed();
-    process.env.ENABLE_RATE_LIMIT = '1'; // в тестах лимиты по умолчанию выключены
+    process.env.ENABLE_RATE_LIMIT = '1'; 
     server = await startTestServer();
     api = server.api;
     user = await createUser('limited_user', { password: PASSWORD });
@@ -54,7 +54,7 @@ describe('rate limits', () => {
   });
 
   test('login: only failed attempts count, the 11th failure in a window is blocked — even with the right password', async () => {
-    for (let i = 0; i < 12; i += 1) await login(PASSWORD).expect(200); // удачные входы лимит не тратят
+    for (let i = 0; i < 12; i += 1) await login(PASSWORD).expect(200); 
 
     for (let i = 0; i < 10; i += 1) await login('WrongPassword123!').expect(401);
 
@@ -84,7 +84,7 @@ describe('rate limits', () => {
     assert.strictEqual(blocked.body.message, 'Too many requests, please try again later');
   });
 
-  // Последним: после него весь /api с этого адреса заблокирован
+  
   test('the whole API has a generous overall limit (600 per 10 minutes)', async () => {
     let blocked;
     let requests = 0;

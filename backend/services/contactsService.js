@@ -12,7 +12,7 @@ const getAllContacts = async () => {
   return contacts;
 };
 
-// Контакт виден только его владельцу
+
 const getContact = async (public_id, owner_id) => {
   const [contact] = await postgreSql`
     SELECT
@@ -172,7 +172,7 @@ const insertContact = async (fieldsData, ownerId, avatar) => {
       `;
     }
 
-    // своя аватарка контакта, а если её нет — аватарка самого пользователя
+    
     const [{ avatar: insertedContactAvatar }] = await avatarOf(sql, id);
 
     return { insertedContactData: { ...insertedContactData, user_public_id }, insertedContactAvatar };
@@ -203,7 +203,7 @@ const updateContactAvatar = async (avatar, contact_public_id, owner_id) => {
       RETURNING ${sql.unsafe(AVATAR_COLUMNS)}
     `;
 
-    // main-аватарка у контакта одна (уникальный индекс) — прежнюю снимаем
+    
     if (avatar.is_main) {
       await sql`
         UPDATE chat.contact_avatars

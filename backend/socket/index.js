@@ -10,7 +10,7 @@ import { checkSocketUserAccess } from './utils/middleware.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// Что пользователь может менять через сокет (role и т.п. — только не отсюда)
+
 const updateDataSchema = Joi.object({
   first_name: Joi.string().min(3).max(125),
   last_name: Joi.string().min(3).max(125),
@@ -25,14 +25,14 @@ const initializeSocket = (io) => {
   io.on('connection', (socket) => {
     info(`User ${socket.user.username} authorized via socket`);
 
-    // Личная комната — сразу при подключении, а не после setup_user: по ней закрываются
-    // сокеты заблокированного пользователя или после смены пароля
+    
+    
     socket.join(socket.user.public_id);
 
-    // Обёртка над обработчиком события:
-    // - необработанная ошибка в хендлере не должна валить процесс (иначе любой клиент
-    //   может уронить сервер кривым payload);
-    // - результат уходит в ack, если клиент его передал, иначе ошибка — событием 'error'.
+    
+    
+    
+    
     const on = (event, handler) => {
       socket.on(event, async (...args) => {
         const callback = typeof args.at(-1) === 'function' ? args.pop() : undefined;
@@ -49,7 +49,7 @@ const initializeSocket = (io) => {
       });
     };
 
-    // Слать события в чат может только тот, кто в него вошёл (setup_user / join_chat)
+    
     const relay = (chat_id, event, payload) => {
       if (socket.rooms.has(chat_id)) socket.to(chat_id).emit(event, payload);
     };
@@ -58,7 +58,7 @@ const initializeSocket = (io) => {
       socket.join(socket.user.public_id);
 
       const userChats = await getUserChats(socket.user.id);
-      // Комната чата называется его public_id: клиент знает только его
+      
       userChats.forEach((chat) => socket.join(chat.chat_public_id));
 
       info(`User - ${socket.user.public_id} initialized and joined ${userChats.length} chats`);

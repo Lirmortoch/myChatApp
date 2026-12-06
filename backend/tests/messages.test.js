@@ -21,14 +21,14 @@ describe('messages', () => {
   let ivanSession;
   let annaSession;
   let privateChat;
-  let seededMessages; // [ivan → anna, anna → ivan, ivan → группа]
+  let seededMessages; 
   let outsider;
 
   const uploads = trackUploads();
   const sockets = createSocketTools(() => server);
   const as = (session) => cookie(session);
 
-  // Свежий чат ivan (owner) + anna (user), чтобы тесты на изменение не зависели друг от друга
+  
   const freshChat = async (name) => {
     const response = await api
       .post('/api/marazam/chats')
@@ -44,7 +44,7 @@ describe('messages', () => {
   };
   const send = (session, chatId, message) =>
     api.post(url(`/chat/${chatId}`)).set(...as(session)).send({ message });
-  // Не async: возвращает сам запрос supertest, чтобы работали .expect() и await
+  
   const sendFile = (session, chatId, text, ...names) => {
     const request = api.post(url(`/chat/${chatId}`)).set(...as(session));
     if (text !== undefined) request.field('message', text);
@@ -176,7 +176,7 @@ describe('messages', () => {
   });
 
   describe('history pagination (?limit=&before=)', () => {
-    let bigChat; // 120 сообщений, вставленных одним запросом: у всех одинаковое created_at
+    let bigChat; 
     const history = (query = '', session = ivanSession, chatId = bigChat) =>
       api.get(url(`/chat/${chatId}${query}`)).set(...as(session));
     const texts = (response) => response.body.messages.map((message) => message.message);
@@ -376,7 +376,7 @@ describe('messages', () => {
         const response = await api
           .post(url(`/chat/${chatId}`))
           .set(...as(ivanSession))
-          .send({ message: 'x', [field]: [{ file_url: 'http://evil.example/x.png' }] })
+          .send({ message: 'x', [field]: [{ file_url: 'http:
           .expect(400);
 
         assert.strictEqual(response.body.message, `Invalid field: ${field}`);

@@ -1,9 +1,9 @@
 import { io as ioClient } from 'socket.io-client';
 
-const TIMEOUT = 1000; // сколько ждём событие
-const SILENCE = 250; // сколько ждём тишину, когда событие приходить не должно
+const TIMEOUT = 1000; 
+const SILENCE = 250; 
 
-// Слушатель нужно ставить ДО действия, которое вызывает событие
+
 export const waitFor = (socket, event, predicate = () => true, timeout = TIMEOUT) =>
   new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -22,7 +22,7 @@ export const waitFor = (socket, event, predicate = () => true, timeout = TIMEOUT
     socket.on(event, handler);
   });
 
-// Резолвится, если событие так и не пришло; всегда делай await
+
 export const silence = (socket, event, predicate = () => true, ms = SILENCE) =>
   new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -43,14 +43,14 @@ export const silence = (socket, event, predicate = () => true, ms = SILENCE) =>
 
 export const emitAck = (socket, event, ...args) => socket.timeout(2000).emitWithAck(event, ...args);
 
-// Клиенты привязаны к серверу (getServer() вызывается лениво — порт известен только после старта)
+
 export const createSocketTools = (getServer) => {
   const clients = [];
 
-  // Подключается с cookie `identifier`; reject с ошибкой connect_error, если сервер не пустил
+  
   const connect = (identifier) =>
     new Promise((resolve, reject) => {
-      const socket = ioClient(`http://127.0.0.1:${getServer().port}`, {
+      const socket = ioClient(`http:
         transports: ['websocket'],
         forceNew: true,
         reconnection: false,
@@ -59,7 +59,7 @@ export const createSocketTools = (getServer) => {
 
       clients.push(socket);
 
-      // Если сервер не вызвал next() в middleware, не придёт ни connect, ни connect_error
+      
       const timer = setTimeout(
         () => reject(new Error(`no connect / connect_error within ${TIMEOUT}ms`)),
         TIMEOUT,
@@ -75,7 +75,7 @@ export const createSocketTools = (getServer) => {
       });
     });
 
-  // Подключение + setup_user (личная комната и комнаты всех чатов пользователя)
+  
   const login = async (identifier) => {
     const socket = await connect(identifier);
     await emitAck(socket, 'setup_user');
@@ -83,8 +83,8 @@ export const createSocketTools = (getServer) => {
     return socket;
   };
 
-  // Отключает всех клиентов и ждёт, пока сервер это заметит, чтобы 'disconnect'
-  // прошлого теста не долетел до клиентов следующего
+  
+  
   const disconnectAll = async () => {
     clients.splice(0).forEach((socket) => socket.disconnect());
 

@@ -54,7 +54,7 @@ const getUserByUsername = async (username) => {
 
   return user;
 };
-// id и роль того, чьи права собираются менять (для проверки рангов)
+
 const getUserAccessInfo = async (public_id) => {
   const [user] = await postgreSql`
     SELECT id, role FROM chat.users WHERE public_id = ${public_id}::uuid
@@ -103,7 +103,7 @@ const insertUser = async (fieldsData, avatar, password_hash) => {
   return insertedUser;
 };
 
-// cols может быть пустым — тогда меняется только аватарка
+
 const updateUserInfo = async (fieldsData, cols, user_id, avatar) => {
   const updatedUserInfo = await postgreSql.begin(async (sql) => {
     let updatedUserData = null;
@@ -123,7 +123,7 @@ const updateUserInfo = async (fieldsData, cols, user_id, avatar) => {
         RETURNING ${sql.unsafe(AVATAR_COLUMNS)}
       `;
 
-      // main-аватарка у пользователя одна (уникальный индекс) — прежнюю снимаем
+      
       if (avatar.is_main) {
         await sql`
           UPDATE chat.user_profile_photos
@@ -150,7 +150,7 @@ const getPasswordHash = async (user_id) => {
 
   return user?.password_hash;
 };
-// Меняет пароль и закрывает все сессии, кроме текущей; возвращает, сколько сессий закрыто
+
 const updateUserPassword = async (password_hash, user_id, keepIdentifier) => {
   const revoked = await postgreSql.begin(async (sql) => {
     await sql`
@@ -181,7 +181,7 @@ const updateUserAccess = async (fieldsData, cols, public_id) => {
   return newAccess;
 };
 
-// «Удаление» мягкое: строка остаётся (на неё ссылаются чаты и контакты), доступ закрывается
+
 const deleteUser = async (user_id) => {
   const deletedUser = await postgreSql.begin(async (sql) => {
     const [user] = await sql`

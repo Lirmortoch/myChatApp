@@ -54,7 +54,7 @@ const getUserChats = async (request, response) => {
   response.json(chats);
 };
 
-// Участнику уходит чат в том же виде, что и в списке чатов; его сокеты входят в комнату чата
+
 const announceChat = async (request, user, chatPublicId) => {
   joinUserToChat(request, user.public_id, chatPublicId);
 
@@ -70,7 +70,7 @@ const createNewChat = async (request, response) => {
   if (!type) throw new ValidationError('Missing required field');
   if (type !== 'private-chat' && !name) throw new ValidationError('Missing required field');
 
-  // У личной переписки аватарки нет: показывается аватарка собеседника
+  
   const avatar = type === 'private-chat' ? null : await buildAvatar(request.file, true);
 
   const { chatPublicId, recipient, existing } = await insertChat({
@@ -110,7 +110,7 @@ const updateChat = async (request, response) => {
   response.status(200).json(updatedChat);
 };
 
-// Права участника меняет админ чата: нельзя тронуть равного или старшего и выдать роль не ниже своей
+
 const updateChatAccess = async (request, response) => {
   const target = await getChatMember(request.chatInternalId, request.params.user_public_id);
 
@@ -139,7 +139,7 @@ const updatedReadMessages = async (request, response) => {
   response.status(200).json(newRead);
 };
 
-// allowedTypes: в публичные чаты может добавлять любой участник, в закрытые группы и каналы — админы
+
 const addMember = async (request, response, allowedTypes) => {
   const chat_id = request.chatInternalId;
   const chat_public_id = request.chat_public_id;
@@ -179,7 +179,7 @@ const removeMember = async (request, response, target) => {
 
   response.status(200).json({ chat_id: chat_public_id, user_id: target.public_id });
 };
-// Участник сам выходит из публичного чата
+
 const leaveChat = async (request, response) => {
   if (!PUBLIC_TYPES.includes(await getChatType(request.chatInternalId))) {
     throw new ForbiddenError('Members of this chat cannot be changed this way');
@@ -190,7 +190,7 @@ const leaveChat = async (request, response) => {
 
   await removeMember(request, response, self);
 };
-// Админ убирает участника из закрытой группы или канала
+
 const deleteUserFromPrivateChat = async (request, response) => {
   if (!ADMIN_MANAGED_TYPES.includes(await getChatType(request.chatInternalId))) {
     throw new ForbiddenError('Members of this chat cannot be changed this way');

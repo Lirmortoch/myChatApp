@@ -11,8 +11,8 @@ const addSession = async (request, response) => {
 
   const user = await getUserByUsername(username);
 
-  // Одно сообщение на «нет такого пользователя» и «неверный пароль»,
-  // иначе по ответу можно перебирать существующие логины
+  
+  
   const passwordCorrect = user && (await bcrypt.compare(password, user.password_hash));
   if (!passwordCorrect) throw new UnauthorizedError('Invalid username or password');
 
@@ -24,7 +24,7 @@ const addSession = async (request, response) => {
   const currentDate = new Date();
   const expireDate = new Date(currentDate.getTime() + daysToExpire * msTimeInDay);
 
-  // IP и User-Agent берём из самого запроса: то, что прислал бы клиент, можно подделать
+  
   const sessionData = { ip_address: request.ip ?? '0.0.0.0', user_agent: request.get('user-agent') ?? '' };
 
   const session = await insertSession(user.id, sessionData, expireDate, currentDate);
@@ -36,7 +36,7 @@ const addSession = async (request, response) => {
     expires: expireDate,
   });
 
-  // public_id нужен клиенту: почти все эндпоинты принимают его в пути
+  
   response.status(200).json({
     message: 'Login successful',
     user: { public_id: user.public_id, username: user.username },

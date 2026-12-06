@@ -1,7 +1,7 @@
 import postgreSql from '../db.js';
 import { NotFoundError, ValidationError } from '../utils/errors.js';
 
-// Сообщение в том виде, в котором оно уходит клиенту и в сокет (id наружу только public_id)
+
 const messageFields = postgreSql`
   m.public_id AS message_id,
   c.public_id AS chat_id,
@@ -47,7 +47,7 @@ const getAllMessages = async () => {
   return messages;
 };
 
-// Сообщение видно только участнику чата и только если он его не скрыл
+
 const getMsg = async (public_id, user_id) => {
   const [message] = await postgreSql`
     SELECT ${messageFields}
@@ -67,10 +67,10 @@ const getMsg = async (public_id, user_id) => {
   return message;
 };
 
-// Страница истории: limit сообщений (от старых к новым).
-// Без before — самые свежие; с before — те, что старше указанного сообщения.
-// Курсор — пара (created_at, id): у сообщений, созданных в одну миллисекунду, одинаковое время.
-// Чат помечается прочитанным только при открытии (первая страница), а не при прокрутке вверх.
+
+
+
+
 const getChatMessages = async (user_id, chatId, { limit, before }) => {
   if (before) {
     const [cursor] = await postgreSql`
@@ -117,7 +117,7 @@ const getChatMessages = async (user_id, chatId, { limit, before }) => {
         LIMIT ${limit + 1}
       `;
 
-  // запрашивали на одно больше: лишнее сообщение говорит, что есть ещё и более старые
+  
   const hasMore = rows.length > limit;
 
   return { messages: rows.slice(0, limit).reverse(), hasMore };
@@ -150,7 +150,7 @@ const insertMsg = async (message, attachments, chat_id, sender_id) => {
   return insertedMessage;
 };
 
-// message === undefined — текст не трогаем (например, только добавляем файлы)
+
 const updateMessage = async (messageInternalId, message, attachments) => {
   const updatedMessage = await postgreSql.begin(async (sql) => {
     await sql`

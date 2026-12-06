@@ -23,7 +23,7 @@ describe('uploaded files', () => {
   const uploads = trackUploads();
   const as = (session) => cookie(session);
 
-  // Не async: нужен сам запрос supertest, чтобы работали .expect() и await
+  
   const signupWithAvatar = (username, avatar, options = 'avatar.png') =>
     api
       .post('/api/marazam/users/signup')
@@ -33,7 +33,7 @@ describe('uploaded files', () => {
       .field('password', PASSWORD)
       .attach('avatar', avatar, options);
 
-  // сообщение с вложениями; files — [{ name, type, content }]
+  
   const sendFiles = (session, files) => {
     const request = api.post(`/api/marazam/messages/chat/${chatId}`).set(...as(session));
     files.forEach(({ name, type, content }) => request.attach('files', content, { filename: name, contentType: type }));
@@ -90,7 +90,7 @@ describe('uploaded files', () => {
       const notImage = await signupWithAvatar('files_text', Buffer.from('hello'), { filename: 'a.txt', contentType: 'text/plain' }).expect(400);
       assert.strictEqual(notImage.body.message, 'Only JPEG, PNG, WebP and GIF images are allowed');
 
-      const svg = await signupWithAvatar('files_svg', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'), { filename: 'a.svg', contentType: 'image/svg+xml' }).expect(400);
+      const svg = await signupWithAvatar('files_svg', Buffer.from('<svg xmlns="http:
       assert.strictEqual(svg.body.message, 'Only JPEG, PNG, WebP and GIF images are allowed');
 
       assert.strictEqual(uploads.added().length, filesBefore);
@@ -219,7 +219,7 @@ describe('uploaded files', () => {
     test('files are stored under uploads/additionals on disk', async () => {
       const onDisk = path.join(process.cwd(), urlOf('picture.png'));
 
-      // сообщение удалено в тесте выше, но сам файл остаётся на диске до чистки uploads/
+      
       assert.ok(fs.existsSync(onDisk));
     });
   });

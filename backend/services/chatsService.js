@@ -53,8 +53,8 @@ const getChat = async (public_id, types) => {
 const getPublicChat = (public_id) => getChat(public_id, PUBLIC_TYPES);
 const getPrivateChat = (public_id) => getChat(public_id, PRIVATE_TYPES);
 
-// Список чатов пользователя (для сайдбара). С chat_public_id вернёт только этот чат —
-// в таком виде он уходит по сокету в событии added_to_chat.
+
+
 const getChatsByUser = async (user_id, chat_public_id = null) => {
   const chats = await postgreSql`
     SELECT DISTINCT ON (c.id)
@@ -129,7 +129,7 @@ const getChatsByUser = async (user_id, chat_public_id = null) => {
   return chats;
 };
 
-// Создаёт чат. Личный чат (private-chat) между теми же двумя людьми повторно не создаётся.
+
 const insertChat = async ({ recipient_public_id, type, name, description, avatar, creator_id, chatUrl }) => {
   const result = await postgreSql.begin(async (sql) => {
     let recipient = null;
@@ -244,7 +244,7 @@ const readMessages = async (user_id, chat_id) => {
   return updatedRead;
 };
 
-// Уже состоящий в чате пользователь даёт нарушение chats_members_pk → 409 в errorHandler
+
 const addNewUserToChat = async (user_public_id, chat_id) => {
   const newMember = await postgreSql.begin(async (sql) => {
     const [user] = await sql`
@@ -271,7 +271,7 @@ const deleteUserFromChat = async (user_id, chat_id) => {
   return removed;
 };
 
-// chats_members.chat_id без ON DELETE CASCADE, поэтому сначала убираем участников
+
 const deleteChat = async (chat_id) => {
   const deletedChat = await postgreSql.begin(async (sql) => {
     await sql`DELETE FROM chat.chats_members WHERE chat_id = ${chat_id}`;

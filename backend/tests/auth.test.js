@@ -46,7 +46,7 @@ describe('auth', () => {
       const sessions = await sessionsOf(user.id);
       assert.ok(sessions.some((session) => session.identifier === identifier));
 
-      // кука рабочая: по ней проходит защищённый роут
+      
       await api.get(`/api/marazam/users/${user.public_id}`).set(...cookie(identifier)).expect(200);
     });
 
@@ -89,7 +89,7 @@ describe('auth', () => {
     });
 
     test('the session IP and User-Agent come from the request, not from the body', async () => {
-      // клиент больше не присылает sessionData: поле отвергается, а не принимается на веру
+      
       const spoofed = await login({
         username: user.username,
         password: PASSWORD,
@@ -116,9 +116,9 @@ describe('auth', () => {
       const loginVia = () =>
         login({ username: user.username, password: PASSWORD }).set('X-Forwarded-For', '203.0.113.7').expect(200);
 
-      assert.match(await ipOf(await loginVia()), /127\.0\.0\.1$/); // подделка заголовка не проходит
+      assert.match(await ipOf(await loginVia()), /127\.0\.0\.1$/); 
 
-      app.set('trust proxy', true); // как при TRUST_PROXY=true за nginx
+      app.set('trust proxy', true); 
       try {
         assert.strictEqual(await ipOf(await loginVia()), '203.0.113.7');
       } finally {
