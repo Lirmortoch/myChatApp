@@ -1,42 +1,70 @@
-import multer from 'multer';
-import path from 'node:path';
 import fs from 'node:fs';
+import path from 'node:path';
+import multer from 'multer';
+
+import { ValidationError } from './errors.js';
 
 const rootDir = path.resolve();
 
-const avatarsDir = path.join(rootDir, 'uploads', 'avatars');
-const additionalsDir = path.join(rootDir, 'uploads', 'additionals');
+export const avatarsDir = path.join(rootDir, 'uploads', 'avatars');
+export const additionalsDir = path.join(rootDir, 'uploads', 'additionals');
 
-if (!fs.existsSync(avatarsDir)) {
-  fs.mkdirSync(avatarsDir, { recursive: true });
-}
-if (!fs.existsSync(additionalsDir)) {
-  fs.mkdirSync(additionalsDir, { recursive: true });
-}
+fs.mkdirSync(avatarsDir, { recursive: true });
+fs.mkdirSync(additionalsDir, { recursive: true });
 
-const storage1 = multer.diskStorage({
+// Ограничения на загрузки (превышение — 413 / 400 из errorHandler)
+export const AVATAR_MAX_SIZE = 5 * 1024 * 1024;
+export const FILE_MAX_SIZE = 25 * 1024 * 1024;
+export const FILES_MAX_COUNT = 10;
+
+// Расширение аватарки берём из типа, а не из имени файла от клиента:
+// так под видом картинки не получится сохранить .html или .js
+const AVATAR_TYPES = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+};
+
+const uniqueSuffix = () => `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+
+const avatarStorage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, avatarsDir); 
+    cb(null, avatarsDir);
   },
   filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
-  }
+    cb(null, `${file.fieldname}-${uniqueSuffix()}${AVATAR_TYPES[file.mimetype]}`);
+  },
 });
 
-const storage2 = multer.diskStorage({
+const additionalsStorage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, additionalsDir); 
+    cb(null, additionalsDir);
   },
   filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
-  }
+    // расширение сохраняем (по нему браузер понимает, что это за файл), но только из безопасных символов
+    const extension = path.extname(file.originalname).replace(/[^.a-zA-Z0-9]/g, '').slice(0, 10);
+
+    cb(null, `${file.fieldname}-${uniqueSuffix()}${extension}`);
+  },
 });
 
-const upload1 = multer({ storage: storage1 });
-const upload2 = multer({ storage: storage2 });
+const avatarFilter = (req, file, cb) => {
+  if (AVATAR_TYPES[file.mimetype]) return cb(null, true);
 
-export const uploadAvatar = upload1.single("avatar");
-export const uploadChatFile = upload2.array("files");
-export const uploadAnything = upload1.any();
+  cb(new ValidationError('Only JPEG, PNG, WebP and GIF images are allowed'));
+};
+
+const avatarUpload = multer({
+  storage: avatarStorage,
+  fileFilter: avatarFilter,
+  limits: { fileSize: AVATAR_MAX_SIZE, files: 1 },
+});
+const additionalsUpload = multer({
+  storage: additionalsStorage,
+  limits: { fileSize: FILE_MAX_SIZE, files: FILES_MAX_COUNT },
+});
+
+export const uploadAvatar = avatarUpload.single('avatar');
+export const uploadChatFile = additionalsUpload.array('files');
+export const uploadAnything = avatarUpload.any();
