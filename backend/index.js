@@ -1,16 +1,14 @@
 import { createServer } from 'node:http';
-import { Server } from 'socket.io';
 
 import app from './app.js'; // the actual Express application
 import initializeSocket from './socket/index.js';
+import { createSocketServer } from './socket/server.js';
 import { SERVER_PORT } from './utils/config.js';
 import { info } from './utils/logger.js';
 
 const httpServer = createServer(app);
 
-const socketServer = new Server(httpServer, {
-  cors: { origin: 'http://localhost:5173' },
-});
+const socketServer = createSocketServer(httpServer);
 
 initializeSocket(socketServer);
 
